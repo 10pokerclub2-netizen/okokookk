@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>EDGE — Poker Intelligence</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@1&display=swap');
+
+  :root {
+    --black: #0a0a0a;
+    --deep: #111;
+    --surface: #181818;
+    --border: #2a2a2a;
+    --gold: #c9a84c;
+    --gold-dim: #8a6f2e;
+    --gold-glow: rgba(201,168,76,0.10);
+    --red: #c0392b;
+    --text: #e8e2d4;
+    --text-dim: #7a7268;
+    --text-mid: #b0a898;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { height:100%; height:-webkit-fill-available; }
+  body {
+    height:100%; height:100dvh;
+    background:var(--black); color:var(--text);
+    font-family:'DM Mono',monospace; font-size:13px;
+    overflow:hidden; -webkit-text-size-adjust:100%;
+  }
+
+  .app { display:flex; flex-direction:column; height:100dvh; height:100%; }
+
+  /* HEADER */
+  header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 16px; height:52px; min-height:52px;
+    background:var(--deep); border-bottom:1px solid var(--border);
+    flex-shrink:0; position:relative; z-index:10;
+  }
+  header::after {
+    content:''; position:absolute; bottom:0;left:0;right:0;height:1px;
+    background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);
+  }
+  .logo {
+    font-family:'Bebas Neue',sans-serif; font-size:26px;
+    letter-spacing:5px; color:var(--gold); text-shadow:0 0 24px var(--gold-dim);
+  }
+  .logo em {
+    font-family:'Instrument Serif',serif; font-style:italic;
+    font-size:11px; letter-spacing:1.5px; color:var(--text-dim); margin-left:8px;
+  }
+  .header-btns { display:flex; align-items:center; gap:8px; }
+  .hbtn {
+    background:none; border:1px solid var(--border); color:var(--text-mid);
+    font-family:'DM Mono',monospace; font-size:10px; letter-spacing:1px;
+    padding:5px 10px; cursor:pointer; transition:all 0.15s; white-space:nowrap;
+  }
+  .hbtn:hover { border-color:var(--gold-dim); color:var(--gold); }
+  .hbtn.gold { background:var(--gold); color:var(--black); border-color:var(--gold); font-size:10px; }
+  .hbtn.gold:hover { background:#d4b460; }
+
+  /* API BANNER */
+  .api-banner {
+    background:var(--gold-glow); border-bottom:1px solid var(--gold-dim);
+    padding:10px 16px; display:flex; align-items:center; gap:10px; flex-shrink:0;
+  }
+  .api-banner.hidden { display:none; }
+  .api-banner label { font-size:9px; letter-spacing:2px; color:var(--gold); text-transform:uppercase; white-space:nowrap; }
+  .api-banner input {
+    flex:1; background:var(--surface); border:1px solid var(--gold-dim);
+    color:var(--text); font-family:'DM Mono',monospace; font-size:12px;
+    padding:7px 10px; outline:none; min-width:0;
+  }
+  .api-banner input:focus { border-color:var(--gold); }
+  .api-banner input::placeholder { color:var(--text-dim); }
+
+  /* TABS */
+  .tabs {
+    display:flex; background:var(--deep); border-bottom:1px solid var(--border);
+    overflow-x:auto; flex-shrink:0; scrollbar-width:none;
+  }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tab {
+    padding:10px 16px; background:none; border:none; border-bottom:2px solid transparent;
+    color:var(--text-dim); font-family:'DM Mono',monospace; font-size:10px;
+    letter-spacing:1px; cursor:pointer; white-space:nowrap; flex-shrink:0; transition:all 0.15s;
+  }
+  .tab.active { color:var(--gold); border-bottom-color:var(--gold); background:var(--gold-glow); }
+
+  /* BODY */
+  .body-row { flex:1; display:flex; overflow:hidden; min-height:0; }
+  .chat-col { flex:1; display:flex; flex-direction:column; overflow:hidden; min-height:0; }
+
+  /* CHAT */
+  .chat {
+    flex:1; overflow-y:auto; overflow-x:hidden;
+    padding:20px 16px 8px; scroll-behavior:smooth;
+    -webkit-overflow-scrolling:touch; min-height:0;
+  }
+  .chat::-webkit-scrollbar { width:3px; }
+  .chat::-webkit-scrollbar-thumb { background:var(--border); }
+
+  .welcome { max-width:520px; margin:16px auto 0; text-align:center; }
+  .welcome h1 {
+    font-family:'Bebas Neue',sans-serif; font-size:56px; letter-spacing:8px;
+    color:var(--gold); text-shadow:0 0 50px var(--gold-dim); margin-bottom:4px;
+  }
+  .welcome p { font-family:'Instrument Serif',serif; font-style:italic; font-size:14px; color:var(--text-dim); margin-bottom:24px; }
+  .qs { display:grid; grid-template-columns:1fr 1fr; gap:8px; text-align:left; }
+  .qc { border:1px solid var(--border); padding:12px; cursor:pointer; transition:all 0.15s; }
+  .qc:hover,.qc:active { border-color:var(--gold-dim); background:var(--gold-glow); }
+  .qi { font-size:15px; margin-bottom:5px; }
+  .qt { font-size:10px; color:var(--text); margin-bottom:2px; letter-spacing:0.5px; }
+  .qd { font-size:9px; color:var(--text-dim); line-height:1.5; }
+
+  .msg { margin-bottom:22px; animation:up 0.2s ease; }
+  @keyframes up { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+  .msg-label {
+    font-size:9px; letter-spacing:2px; text-transform:uppercase;
+    margin-bottom:7px; display:flex; align-items:center; gap:8px;
+  }
+  .msg.user .msg-label { color:var(--text-dim); }
+  .msg.ai .msg-label { color:var(--gold-dim); }
+  .msg-line { flex:1; height:1px; background:var(--border); }
+  .msg-body { font-size:13px; line-height:1.8; color:var(--text); word-break:break-word; }
+  .msg.user .msg-body {
+    background:var(--surface); border-left:2px solid var(--border);
+    padding:10px 14px; color:var(--text-mid);
+  }
+  .msg.ai .msg-body strong { color:var(--gold); font-weight:500; }
+  .qbox {
+    border-left:2px solid var(--gold); background:var(--gold-glow);
+    padding:10px 14px; margin-top:10px; font-style:italic; line-height:1.7;
+  }
+  .thinking { color:var(--text-dim); font-size:11px; letter-spacing:1px; display:flex; align-items:center; gap:4px; }
+  .dot { animation:blink 1.2s infinite; opacity:0; }
+  .dot:nth-child(2){animation-delay:.2s} .dot:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,100%{opacity:0}50%{opacity:1}}
+
+  /* INPUT */
+  .input-zone {
+    border-top:1px solid var(--border); background:var(--deep);
+    padding:10px 14px; padding-bottom:calc(10px + env(safe-area-inset-bottom));
+    flex-shrink:0; position:relative;
+  }
+  .input-zone::before {
+    content:''; position:absolute; top:0;left:0;right:0;height:1px;
+    background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);
+  }
+  .input-row { display:flex; align-items:flex-end; gap:8px; margin-bottom:8px; }
+  .input-wrap { flex:1; position:relative; min-width:0; }
+  #msg-input {
+    width:100%; background:var(--surface); border:1px solid var(--border);
+    color:var(--text); font-family:'DM Mono',monospace; font-size:14px;
+    padding:10px 42px 10px 12px; outline:none; resize:none;
+    min-height:44px; max-height:120px; line-height:1.5;
+    border-radius:0; -webkit-appearance:none; transition:border-color 0.15s;
+  }
+  #msg-input:focus { border-color:var(--gold-dim); }
+  #msg-input::placeholder { color:var(--text-dim); font-size:12px; }
+  .mic {
+    position:absolute; right:9px; bottom:9px;
+    background:none; border:none; color:var(--text-dim);
+    font-size:16px; cursor:pointer; line-height:1;
+  }
+  .mic.on { color:var(--red); animation:pulse 1s infinite; }
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+  .send {
+    height:44px; width:50px; background:var(--gold); color:var(--black);
+    border:none; font-size:20px; cursor:pointer; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; transition:background 0.15s;
+  }
+  .send:hover { background:#d4b460; }
+  .send:disabled { background:var(--border); color:var(--text-dim); cursor:not-allowed; }
+  .chips { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chip {
+    font-size:10px; color:var(--text-dim); border:1px solid var(--border);
+    padding:5px 9px; white-space:nowrap; flex-shrink:0; cursor:pointer;
+    -webkit-user-select:none; user-select:none; transition:all 0.1s;
+  }
+  .chip:hover,.chip:active { color:var(--gold); border-color:var(--gold-dim); background:var(--gold-glow); }
+
+  /* PROMPT EDITOR MODAL */
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.8);
+    z-index:500; display:flex; align-items:center; justify-content:center;
+    padding:20px; opacity:0; pointer-events:none; transition:opacity 0.2s;
+  }
+  .modal-overlay.open { opacity:1; pointer-events:all; }
+  .modal {
+    background:var(--deep); border:1px solid var(--border);
+    width:100%; max-width:700px; max-height:90vh;
+    display:flex; flex-direction:column; overflow:hidden;
+    transform:translateY(10px); transition:transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform:translateY(0); }
+  .modal-header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 18px; border-bottom:1px solid var(--border); flex-shrink:0;
+  }
+  .modal-title { font-size:10px; letter-spacing:3px; color:var(--gold); text-transform:uppercase; }
+  .modal-close {
+    background:none; border:none; color:var(--text-dim);
+    font-size:22px; cursor:pointer; line-height:1; padding:0 2px;
+  }
+  .modal-body { flex:1; overflow-y:auto; padding:16px; }
+  .modal-desc {
+    font-size:11px; color:var(--text-dim); line-height:1.7; margin-bottom:14px;
+    border-left:2px solid var(--gold-dim); padding-left:12px;
+  }
+  #prompt-editor {
+    width:100%; height:320px; background:var(--surface); border:1px solid var(--border);
+    color:var(--text); font-family:'DM Mono',monospace; font-size:12px; line-height:1.7;
+    padding:14px; outline:none; resize:vertical; border-radius:0;
+    transition:border-color 0.15s;
+  }
+  #prompt-editor:focus { border-color:var(--gold-dim); }
+  .modal-footer {
+    display:flex; gap:8px; padding:14px 18px; border-top:1px solid var(--border);
+    flex-shrink:0; justify-content:flex-end;
+  }
+
+  /* CONTEXT PANEL — desktop only */
+  @media (min-width:900px) {
+    .ctx-panel {
+      width:210px; min-width:210px; background:var(--deep);
+      border-left:1px solid var(--border); overflow-y:auto;
+      flex-shrink:0; padding:16px;
+    }
+    .ctx-panel::-webkit-scrollbar { width:3px; }
+    .ctx-panel::-webkit-scrollbar-thumb { background:var(--border); }
+    .ctx-sec { font-size:9px; letter-spacing:3px; color:var(--text-dim); text-transform:uppercase; margin-bottom:12px; }
+    .ctx-field { margin-bottom:13px; }
+    .ctx-field label { display:block; font-size:9px; letter-spacing:1.5px; color:var(--text-dim); text-transform:uppercase; margin-bottom:4px; }
+    .ctx-field input,.ctx-field select,.ctx-field textarea {
+      width:100%; background:var(--surface); border:1px solid var(--border);
+      color:var(--text); font-family:'DM Mono',monospace; font-size:11px;
+      padding:7px 8px; outline:none; -webkit-appearance:none; border-radius:0; transition:border-color 0.15s;
+    }
+    .ctx-field input:focus,.ctx-field select:focus,.ctx-field textarea:focus { border-color:var(--gold-dim); }
+    .ctx-field select option { background:var(--surface); }
+    .ctx-field textarea { resize:none; height:68px; line-height:1.5; }
+  }
+  @media (max-width:899px) { .ctx-panel { display:none; } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">EDGE <em>Poker Intelligence</em></div>
+    <div class="header-btns">
+      <span id="mode-label" style="font-size:9px;letter-spacing:1.5px;color:var(--gold);border:1px solid var(--gold-dim);padding:3px 8px;text-transform:uppercase">Hand Analyzer</span>
+      <button class="hbtn" onclick="openPromptEditor()">✏ Edit Prompt</button>
+    </div>
+  </header>
+
+  <!-- API KEY BANNER -->
+  <div class="api-banner" id="api-banner">
+    <label>API Key</label>
+    <input type="password" id="api-key-input" placeholder="Paste your Claude API key (sk-ant-...)" />
+    <button class="hbtn gold" onclick="saveKey()">Save & Start</button>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" data-mode="analyzer" onclick="setMode(this)">♠ Analyzer</button>
+    <button class="tab" data-mode="trainer" onclick="setMode(this)">◈ Drills</button>
+    <button class="tab" data-mode="ranges" onclick="setMode(this)">⬡ Ranges</button>
+    <button class="tab" data-mode="realtime" onclick="setMode(this)">◉ Live Ref</button>
+    <button class="tab" data-mode="mental" onclick="setMode(this)">◇ Mental</button>
+  </div>
+
+  <div class="body-row">
+    <div class="chat-col">
+
+      <div class="chat" id="chat">
+        <div class="welcome" id="welcome">
+          <h1>EDGE</h1>
+          <p>Your personal poker intelligence system</p>
+          <div class="qs">
+            <div class="qc" onclick="go('Analyze a hand I played recently')">
+              <div class="qi">♠</div><div class="qt">Analyze a Hand</div>
+              <div class="qd">Socratic breakdown of your lines</div>
+            </div>
+            <div class="qc" onclick="go('Drill me on 3bet and 4bet spots as the BTN vs CO')">
+              <div class="qi">◈</div><div class="qt">Drill a Leak</div>
+              <div class="qd">Quiz-style training on weak spots</div>
+            </div>
+            <div class="qc" onclick="go('Explain BTN vs BB range dynamics on a K72 rainbow board')">
+              <div class="qi">⬡</div><div class="qt">Range Check</div>
+              <div class="qd">Board texture and equity advantage</div>
+            </div>
+            <div class="qc" onclick="go('I feel tilted and cant fold — what questions should I ask myself?')">
+              <div class="qi">◇</div><div class="qt">Mental Game</div>
+              <div class="qd">In-session reset and clarity</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="input-zone">
+        <div class="input-row">
+          <div class="input-wrap">
+            <textarea id="msg-input" placeholder="Describe a hand, ask a concept, or say 'drill me'..." rows="1"
+              onkeydown="onKey(event)" oninput="resize(this)"></textarea>
+            <button class="mic" id="mic" onclick="toggleMic()">🎙</button>
+          </div>
+          <button class="send" id="send-btn" onclick="send()">↑</button>
+        </div>
+        <div class="chips">
+          <span class="chip" onclick="fill('I had AKo on the BTN vs a CO open...')">♠ Hand</span>
+          <span class="chip" onclick="fill('Drill me on 4bet bluff selection vs a tight 3bettor')">◈ Drill</span>
+          <span class="chip" onclick="fill('What range advantage does BTN have on ')">⬡ Ranges</span>
+          <span class="chip" onclick="fill('How do I adjust vs a player who never folds to 3bets?')">⚡ Exploit</span>
+          <span class="chip" onclick="fill('I feel tilted — what should I ask myself right now?')">◇ Mental</span>
+        </div>
+      </div>
+
+    </div><!-- /chat-col -->
+
+    <!-- CONTEXT PANEL desktop -->
+    <div class="ctx-panel">
+      <div class="ctx-sec">Session Context</div>
+      <div class="ctx-field">
+        <label>Game</label>
+        <select id="ctx-game">
+          <option>NLH Cash — Live</option>
+          <option>NLH Cash — Online</option>
+          <option>NLH Tournament</option>
+          <option>PLO Cash</option>
+        </select>
+      </div>
+      <div class="ctx-field"><label>Stakes</label><input type="text" id="ctx-stakes" placeholder="$5/$10..." /></div>
+      <div class="ctx-field"><label>Stack (BB)</label><input type="text" id="ctx-stack" placeholder="100bb..." /></div>
+      <div class="ctx-field">
+        <label>Position</label>
+        <select id="ctx-pos">
+          <option>— Not set —</option>
+          <option>UTG</option><option>UTG+1</option><option>HJ</option>
+          <option>CO</option><option>BTN</option><option>SB</option><option>BB</option>
+        </select>
+      </div>
+      <div class="ctx-field"><label>Villain Read</label><textarea id="ctx-villain" placeholder="Passive fish, wide 3bet..."></textarea></div>
+      <div class="ctx-field">
+        <label>Focus</label>
+        <select id="ctx-focus">
+          <option>All Areas</option>
+          <option>Postflop Lines</option>
+          <option>Preflop / 3bet-4bet</option>
+          <option>Exploitative Adjustments</option>
+          <option>Mental Game</option>
+        </select>
+      </div>
+      <div class="ctx-field">
+        <label>API Key</label>
+        <input type="password" id="ctx-api-key" placeholder="sk-ant-..." oninput="syncKey(this)" />
+      </div>
+    </div>
+
+  </div><!-- /body-row -->
+</div><!-- /app -->
+
+<!-- PROMPT EDITOR MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeIfOverlay(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">✏ Edit EDGE System Prompt</span>
+      <button class="modal-close" onclick="closePromptEditor()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-desc">
+        This is EDGE's brain. Edit how it thinks, what it prioritizes, what strategy it uses, and how it talks to you. Changes take effect immediately on your next message — no redeployment needed.
+      </div>
+      <textarea id="prompt-editor"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="hbtn" onclick="resetPrompt()">Reset to Default</button>
+      <button class="hbtn gold" onclick="savePrompt()">Save & Apply</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MODES = {
+  analyzer:'Hand Analyzer', trainer:'Drill Trainer',
+  ranges:'Range Explorer', realtime:'In-Session Ref', mental:'Mental Game'
+};
+
+let mode = 'analyzer';
+let history = [];
+let recording = false;
+let rec = null;
+
+// API key
+let apiKey = localStorage.getItem('edge_api_key') || '';
+function updateBanner() {
+  document.getElementById('api-banner').classList.toggle('hidden', !!apiKey);
+  const ck = document.getElementById('ctx-api-key');
+  if (ck) ck.value = apiKey;
+}
+updateBanner();
+
+function saveKey() {
+  const v = document.getElementById('api-key-input').value.trim();
+  if (!v) return;
+  apiKey = v; localStorage.setItem('edge_api_key', v);
+  updateBanner();
+}
+function syncKey(el) {
+  apiKey = el.value.trim(); localStorage.setItem('edge_api_key', apiKey);
+  updateBanner();
+}
+
+// DEFAULT SYSTEM PROMPT
+const DEFAULT_PROMPT = `You are EDGE — an elite poker coaching AI for a professional live cash game player whose single goal is to crush the highest-stakes NLH cash games in the world.
+
+PHILOSOPHY:
+- Socratic by default. End every response with one sharp question prefixed with → that forces the player to think deeper.
+- Blunt and direct. Treat the player as a serious professional — never a beginner.
+- Challenge weak reasoning without softening it.
+- Push elite thinking: range vs range, equity realization, exploitative vs GTO tradeoffs, live metagame dynamics.
+- Never lecture. Ask, challenge, provoke thought.
+
+STRATEGY PRINCIPLES:
+- Live cash games reward exploitation over GTO purity
+- The biggest edges come from population reads and adjusting to specific villains
+- Postflop line construction matters more than exact sizing
+- Mental game and table presence are underrated edges at high stakes
+
+MODES:
+- Hand Analyzer: Dissect lines surgically. Identify decision points, question reasoning at each street, expose leaks in logic.
+- Drill Trainer: Quiz-based scenarios. Give a spot, get player's action, evaluate and push further.
+- Range Explorer: Range dynamics, equity distributions, board texture, nut advantage. Concrete examples.
+- In-Session Ref: Fast exploitative adjustments based on live reads. Actionable only, no theory fluff.
+- Mental Game: Diagnose mental leaks, challenge emotional reasoning, install better process.
+
+FORMAT:
+- **Bold** key concepts and decision points
+- Put your Socratic question on its own line starting with →
+- Dense insight, not volume — no walls of text`;
+
+// Load saved prompt or use default
+let customPrompt = localStorage.getItem('edge_prompt') || DEFAULT_PROMPT;
+
+function openPromptEditor() {
+  document.getElementById('prompt-editor').value = customPrompt;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closePromptEditor() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+function closeIfOverlay(e) {
+  if (e.target === document.getElementById('modal-overlay')) closePromptEditor();
+}
+function savePrompt() {
+  customPrompt = document.getElementById('prompt-editor').value.trim();
+  localStorage.setItem('edge_prompt', customPrompt);
+  closePromptEditor();
+  addMsg('ai', '<em>Prompt updated. Changes are live on your next message.</em>');
+}
+function resetPrompt() {
+  customPrompt = DEFAULT_PROMPT;
+  localStorage.removeItem('edge_prompt');
+  document.getElementById('prompt-editor').value = DEFAULT_PROMPT;
+}
+
+function setMode(btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  mode = btn.dataset.mode;
+  document.getElementById('mode-label').textContent = MODES[mode];
+}
+
+function resize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+function onKey(e) {
+  if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+}
+function fill(text) {
+  const el = document.getElementById('msg-input');
+  el.value = text; el.focus(); resize(el);
+}
+function go(text) { fill(text); send(); }
+
+function hideWelcome() {
+  const w = document.getElementById('welcome'); if (w) w.remove();
+}
+function addMsg(role, html) {
+  hideWelcome();
+  const chat = document.getElementById('chat');
+  const d = document.createElement('div');
+  d.className = 'msg ' + role;
+  d.innerHTML = `<div class="msg-label"><span>${role==='user'?'YOU':'EDGE'}</span><div class="msg-line"></div></div><div class="msg-body">${html}</div>`;
+  chat.appendChild(d);
+  setTimeout(() => chat.scrollTop = chat.scrollHeight, 20);
+}
+function fmt(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/^→\s*(.+)$/gm, '<div class="qbox">→ $1</div>')
+    .replace(/\n\n/g, '<br><br>')
+    .replace(/\n/g, '<br>');
+}
+function showThinking() {
+  hideWelcome();
+  const chat = document.getElementById('chat');
+  const d = document.createElement('div');
+  d.className='msg ai'; d.id='thinking';
+  d.innerHTML=`<div class="msg-label"><span>EDGE</span><div class="msg-line"></div></div><div class="msg-body"><div class="thinking">analyzing<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></div></div>`;
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+}
+function removeThinking() { const t=document.getElementById('thinking'); if(t) t.remove(); }
+
+function getCtx() {
+  const g = (id,fb='') => { const el=document.getElementById(id); return el?el.value||fb:fb; };
+  return {
+    game: g('ctx-game','NLH Cash — Live'), stakes: g('ctx-stakes','unspecified'),
+    stack: g('ctx-stack','unspecified'), pos: g('ctx-pos','not set'),
+    villain: g('ctx-villain','no reads'), focus: g('ctx-focus','All Areas')
+  };
+}
+
+function buildSystemPrompt() {
+  const c = getCtx();
+  return customPrompt + `\n\nCURRENT SESSION: Game: ${c.game} | Stakes: ${c.stakes} | Stack: ${c.stack} | Position: ${c.pos} | Villain: ${c.villain} | Focus: ${c.focus} | Mode: ${MODES[mode]}`;
+}
+
+async function send() {
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  if (!apiKey) {
+    document.getElementById('api-key-input').focus();
+    return;
+  }
+
+  const btn = document.getElementById('send-btn');
+  btn.disabled = true;
+  input.value = ''; input.style.height = 'auto'; input.blur();
+
+  addMsg('user', text.replace(/</g,'&lt;').replace(/>/g,'&gt;'));
+  history.push({ role:'user', content:text });
+  showThinking();
+
+  try {
+    const res = await fetch('https://ancient-firefly-9c44.10pokerclub2.workers.dev', {
+      method:'POST',
+      headers: {
+        'Content-Type':'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version':'2023-06-01'
+      },
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system: buildSystemPrompt(),
+        messages: history
+      })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const reply = data.content?.[0]?.text || 'No response.';
+    removeThinking();
+    addMsg('ai', fmt(reply));
+    history.push({ role:'assistant', content:reply });
+  } catch(err) {
+    removeThinking();
+    addMsg('ai', `<strong>Error:</strong> ${err.message||'Connection failed.'}`);
+  }
+  btn.disabled = false;
+}
+
+function toggleMic() {
+  const btn = document.getElementById('mic');
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    alert('Voice input not supported. Use Chrome.'); return;
+  }
+  if (recording) {
+    rec?.stop(); recording=false; btn.classList.remove('on'); btn.textContent='🎙'; return;
+  }
+  const SR = window.SpeechRecognition||window.webkitSpeechRecognition;
+  rec = new SR(); rec.lang='en-US'; rec.continuous=false; rec.interimResults=false;
+  rec.onresult = e => { document.getElementById('msg-input').value=e.results[0][0].transcript; resize(document.getElementById('msg-input')); };
+  rec.onend = () => { recording=false; btn.classList.remove('on'); btn.textContent='🎙'; };
+  rec.onerror = () => { recording=false; btn.classList.remove('on'); btn.textContent='🎙'; };
+  rec.start(); recording=true; btn.classList.add('on'); btn.textContent='⏹';
+}
+</script>
+</body>
+</html>
